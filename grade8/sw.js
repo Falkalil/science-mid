@@ -2,7 +2,7 @@
 const CACHE = 'sci8-v1';
 const CORE = ['./', './index.html', './manifest.webmanifest', './play.css', './fonts/tajawal.css', './precache.json', './js/addons/controls/OrbitControls.js', './js/app.js', './js/chapx8.js', './js/data.js', './js/fault9.js', './js/kit.js', './js/lessonapp.js', './js/lessons8.js', './js/m4a.js', './js/m4b.js', './js/models4.js', './js/models6a.js', './js/models6b.js', './js/models8.js', './js/nafes8.js', './js/offline.js', './js/play.js', './js/practice.js', './js/sims8.js', './js/simx8.js', './js/three.module.min.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(CORE.map(u => c.add(u)))).then(() => self.skipWaiting())); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith(CACHE.replace(/v\d+$/, '')) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET') return;
   e.respondWith(caches.match(r, { ignoreSearch: true }).then(hit => hit || fetch(r).then(res => {
