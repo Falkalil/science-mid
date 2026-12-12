@@ -1,0 +1,61 @@
+// محاكيات الجزء الثاني (ب): النباتات والبيئة والحرارة والموجات — تعمل دون إنترنت
+import { box, canvas, loop, html, ARX as AR } from './sims9.js';
+import { rng, seg, aw, S, P, T, bg } from './sims8s2a.js';
+/* محاكٍ متحرك: منزلقات + دالة رسم تتلقى الزمن */
+const A = (key, title, hint, ctrls, draw, w = 800, h = 300, enrich) => (host, api) => {
+  const d = box(host, title, hint, enrich); const [c, g] = canvas(d, w, h);
+  const rs = ctrls.map(x => rng(host, d, x[0], x[1], x[2], x[3], x[4] || 1, x[5] || '')); const out = html(d, '<div class="out"></div>'); let n = 0, last = '';
+  rs.forEach(r => r.addEventListener('input', () => { if (++n >= 3) aw(api, 1, key); }));
+  loop(d, t => { g.clearRect(0, 0, w, h); const s = draw(g, rs.map(r => +r.value), t, w, h); if (s !== last) { out.innerHTML = s || ''; last = s; } });
+};
+export const SIMS_B = {
+  vascular: A('vascular', 'النقل في النباتات الوعائية', 'الخشب ينقل الماء إلى أعلى، واللحاء ينقل الغذاء إلى أسفل.', [['سرعة النقل', 1, 5, 2]], (g, [v], t, w, h) => {
+    bg(g, w, h, '#0f3d2e'); g.fillStyle = '#8d6e63'; g.fillRect(340, 20, 50, 260); g.fillStyle = '#c8b560'; g.fillRect(410, 20, 50, 260); T(g, 'الخشب', 365, 295, 16); T(g, 'اللحاء', 435, 295, 16);
+    for (let i = 0; i < 6; i++) { const y = 270 - ((t * v * 30 + i * 45) % 260); g.fillStyle = '#6fd0ff'; g.beginPath(); g.arc(365, y, 7, 0, 7); g.fill(); const y2 = 20 + ((t * v * 30 + i * 45) % 260); g.fillStyle = '#ffd43b'; g.beginPath(); g.arc(435, y2, 7, 0, 7); g.fill(); }
+    return '<b>الخشب</b> (أزرق) ينقل الماء والأملاح من الجذور إلى الأوراق، و<b>اللحاء</b> (أصفر) ينقل الغذاء المصنَّع إلى بقية أجزاء النبات.'; }, 800, 310),
+  dicot: P('dicot', 'ذوات الفلقة وذوات الفلقتين', 'قارن بينهما.', [['ذوات الفلقة', 'بذرة بفلقة واحدة، عروق الأوراق متوازية، حزم وعائية متناثرة.'], ['ذوات الفلقتين', 'بذرة بفلقتين، عروق شبكية، حزم وعائية في حلقة.']], (g, k, w, h) => {
+    bg(g, w, h, '#0f3d2e'); g.strokeStyle = '#8bd17c'; g.lineWidth = 3; g.fillStyle = 'rgba(46,125,50,.5)'; g.beginPath(); g.ellipse(250, 120, 160, 70, 0, 0, 7); g.fill();
+    if (k === 0) for (let i = -5; i <= 5; i++) { g.beginPath(); g.moveTo(100, 120 + i * 9); g.lineTo(400, 120 + i * 9); g.stroke(); } else { g.beginPath(); g.moveTo(100, 120); g.lineTo(400, 120); g.stroke(); for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(150 + i * 50, 120); g.lineTo(190 + i * 50, 70); g.moveTo(150 + i * 50, 120); g.lineTo(190 + i * 50, 170); g.stroke(); } }
+    for (let i = 0; i < (k ? 12 : 12); i++) { g.fillStyle = '#c8b560'; const a = i / 12 * 6.283; g.beginPath(); g.arc(620 + (k ? Math.cos(a) * 60 : (i % 4) * 30 - 45), 120 + (k ? Math.sin(a) * 60 : Math.floor(i / 4) * 30 - 30), 8, 0, 7); g.fill(); } }, 800, 240),
+  resmix: S('resmix', 'مزيج الطاقة (إثراء)', 'زِد حصة الطاقة المتجددة في إنتاج الكهرباء وراقب الانبعاثات (نموذج توضيحي).', [['حصة المتجددة', 0, 100, 10, 5, '٪']], (g, [r], w, h) => {
+    bg(g, w, h); g.fillStyle = '#2ecc71'; g.fillRect(100, 100, r * 5, 50); g.fillStyle = '#7f8c8d'; g.fillRect(100 + r * 5, 100, (100 - r) * 5, 50); T(g, 'متجددة ' + AR(r) + '٪', 100 + r * 2.5, 90, 16); T(g, 'وقود أحفوري ' + AR(100 - r) + '٪', 100 + r * 5 + (100 - r) * 2.5, 175, 16);
+    return 'كلما زادت المتجددة انخفضت الانبعاثات الملوثة؛ الانبعاثات النسبية ≈ <b>' + AR(100 - r) + '٪</b>.'; }, 800, 200, true),
+  solar: S('solar', 'اتجاه اللوح الشمسي', 'غيّر زاوية اللوح: أقصى طاقة عندما يتعامد على أشعة الشمس.', [['ميل اللوح', 0, 90, 20, 5, '°']], (g, [a], w, h) => {
+    bg(g, w, h, '#0b2a4a'); const sunA = 60, p = Math.max(0, Math.cos((a - (90 - sunA)) * Math.PI / 180)); g.fillStyle = '#ffd43b'; g.beginPath(); g.arc(650, 60, 30, 0, 7); g.fill();
+    g.save(); g.translate(300, 230); g.rotate(-a * Math.PI / 180); g.fillStyle = '#2c3e91'; g.fillRect(-100, -6, 200, 12); g.restore(); T(g, 'الطاقة ' + AR((p * 100).toFixed(0)) + '٪', 300, 80, 22);
+    return 'الطاقة الناتجة ≈ <b>' + AR((p * 100).toFixed(0)) + '٪</b> من الحد الأقصى.'; }, 800, 280, true),
+  ph: S('ph', 'الرقم الهيدروجيني', 'حرّك الرقم الهيدروجيني وراقب الحمضية (المطر الحمضي أقل من ٥٫٦).', [['pH', 0, 14, 7, .2]], (g, [p], w, h) => {
+    bg(g, w, h); for (let i = 0; i <= 14; i++) { g.fillStyle = `hsl(${i / 14 * 260},80%,50%)`; g.fillRect(60 + i * 48, 100, 46, 60); } g.fillStyle = '#fff'; g.fillRect(60 + p * 48 + 20, 80, 6, 100);
+    return p < 5.6 ? '<b>حمضي</b>' + (p < 5.6 ? ' — أقل من ٥٫٦ يعد مطرًا حمضيًا.' : '') : p < 7 ? 'حمضي ضعيف.' : p === 7 ? 'متعادل.' : '<b>قاعدي</b>.'; }, 800, 230),
+  ghouse: S('ghouse', 'تأثير الدفيئة', 'زِد تركيز غازات الدفيئة وراقب الحرارة المحتجزة (نموذج توضيحي).', [['غازات الدفيئة', 0, 100, 30, 5, '٪']], (g, [c], w, h) => {
+    bg(g, w, h, '#0b2a4a'); g.fillStyle = '#3d7a3a'; g.fillRect(0, 250, w, 50); g.fillStyle = `rgba(255,255,255,${c / 250})`; g.fillRect(0, 120, w, 40);
+    for (let i = 0; i < 5; i++) { g.strokeStyle = '#ffd43b'; g.lineWidth = 3; g.beginPath(); g.moveTo(100 + i * 140, 20); g.lineTo(100 + i * 140, 245); g.stroke(); g.strokeStyle = '#ff7043'; g.beginPath(); g.moveTo(130 + i * 140, 245); g.lineTo(130 + i * 140, 245 - (100 - c) * 2.2); g.stroke(); }
+    return 'كلما زادت الغازات احتبس مزيد من الحرارة: درجة الحرارة المتوقعة ≈ <b>' + AR((14 + c * .1).toFixed(1)) + '°س</b> (قيم توضيحية).'; }, 800, 300, true),
+  tempconv: S('tempconv', 'تحويل درجات الحرارة', 'حرّك الدرجة السلسيوس وراقب الفهرنهايت والكلفن.', [['سلسيوس', -50, 150, 30, 1, '°س']], (g, [c], w, h) => {
+    bg(g, w, h); const f = 9 / 5 * c + 32, k = c + 273; g.fillStyle = '#e74c3c'; g.fillRect(380, 250 - (c + 50) * 1.2, 40, (c + 50) * 1.2);
+    T(g, AR(c) + '°س', 200, 100, 30); T(g, AR(f.toFixed(1)) + '°ف', 400, 80, 30); T(g, AR(k) + ' ك', 620, 100, 30);
+    return 'ف = (٩/٥) × ' + AR(c) + ' + ٣٢ = <b>' + AR(f.toFixed(1)) + '°ف</b>، وك = ' + AR(c) + ' + ٢٧٣ = <b>' + AR(k) + ' ك</b>.'; }, 800, 270),
+  heatk: A('heatk', 'درجة الحرارة وحركة الجزيئات', 'ارفع درجة الحرارة وراقب سرعة الجزيئات.', [['درجة الحرارة', 0, 100, 20, 5, '°س']], (() => { const P = Array.from({ length: 40 }, (_, i) => [(i * 79) % 700 + 50, (i * 53) % 200 + 40, (i % 7) - 3, (i % 5) - 2]); return (g, [T0], t, w, h) => {
+    bg(g, w, h); const s = .3 + T0 / 40; P.forEach(p => { p[0] += p[2] * s; p[1] += p[3] * s; if (p[0] < 20 || p[0] > 780) p[2] *= -1; if (p[1] < 20 || p[1] > 270) p[3] *= -1; g.fillStyle = `hsl(${220 - T0 * 2},80%,60%)`; g.beginPath(); g.arc(p[0], p[1], 6, 0, 7); g.fill(); });
+    return 'كلما ارتفعت الحرارة زاد <b>متوسط الطاقة الحركية</b> للجزيئات وسرعتها.'; }; })()),
+  heattrans: (host, api) => { const d = box(host, 'طرائق انتقال الحرارة', 'اختر الطريقة وراقب الحركة.'); const [c, g] = canvas(d, 800, 260); const out = html(d, '<div class="out"></div>'); let m = 0; const seen = new Set();
+    const I = ['التوصيل: تنتقل الطاقة بتصادم الجزيئات المتجاورة.', 'الحمل: يصعد المائع الساخن ويهبط البارد في تيارات.', 'الإشعاع: تنتقل الطاقة بموجات كهرومغناطيسية حتى في الفراغ.'];
+    seg(d, ['توصيل', 'حمل', 'إشعاع'], k => { m = k; out.innerHTML = I[k]; seen.add(k); if (seen.size >= 3) aw(api, 1, 'heattrans'); });
+    loop(d, t => { bg(g, 800, 260); if (m === 0) { for (let i = 0; i < 10; i++) { const hot = i < ((t * 2) % 11); g.fillStyle = hot ? '#e74c3c' : '#3498db'; g.fillRect(100 + i * 60, 110, 50, 40); } } else if (m === 1) { g.strokeStyle = '#fff'; g.beginPath(); g.ellipse(400, 130, 120, 80, 0, 0, 7); g.stroke(); const a = t * 2; g.fillStyle = '#ffd43b'; g.beginPath(); g.arc(400 + Math.cos(a) * 120, 130 + Math.sin(a) * 80, 10, 0, 7); g.fill(); } else { g.fillStyle = '#ffd43b'; g.beginPath(); g.arc(120, 130, 40, 0, 7); g.fill(); for (let i = 0; i < 6; i++) { const x = 180 + ((t * 120 + i * 90) % 540); g.strokeStyle = '#ffa'; g.beginPath(); g.arc(x, 130, 14, -1, 1); g.stroke(); } g.fillStyle = '#3d7a3a'; g.fillRect(700, 100, 60, 60); } }); },
+  engine4: (host, api) => { const d = box(host, 'أشواط المحرك الرباعي', 'اضغط الأشواط الأربعة بالترتيب.'); const [c, g] = canvas(d, 800, 260); const out = html(d, '<div class="out"></div>'); let k = 0; const seen = new Set();
+    const N = ['الحقن: ينزل المكبس ويدخل خليط الوقود والهواء.', 'الكبس: يصعد المكبس فيضغط الخليط.', 'الاشتعال: شرارة فتتمدد الغازات وتدفع المكبس لأسفل.', 'العادم: يصعد المكبس فيدفع الغازات خارجًا.'];
+    seg(d, ['١ حقن', '٢ كبس', '٣ اشتعال', '٤ عادم'], i => { k = i; out.innerHTML = N[i]; seen.add(i); if (seen.size >= 4) aw(api, 1, 'engine4'); });
+    loop(d, t => { bg(g, 800, 260); const y = [150, 90, 150, 90]; const yy = y[k] + Math.sin(t * 4) * 15; g.fillStyle = '#7f8c8d'; g.fillRect(340, 40, 120, 200); g.fillStyle = k === 2 ? '#e67e22' : '#2c3e50'; g.fillRect(345, 45, 110, yy - 45); g.fillStyle = '#bdc3c7'; g.fillRect(345, yy, 110, 20); }); },
+  wave: (host, api) => { const d = box(host, 'خصائص الموجة', 'غيّر الطول الموجي والتردد وراقب السرعة ع = λ × د.'); const [c, g] = canvas(d, 800, 260); const L = rng(host, d, 'الطول الموجي', 1, 6, 3, .5, ' م'), F = rng(host, d, 'التردد', 1, 5, 2, 1, ' هرتز'); const out = html(d, '<div class="out"></div>'); let n = 0, last = '';
+    [L, F].forEach(r => r.addEventListener('input', () => { if (++n >= 3) aw(api, 1, 'wave'); }));
+    loop(d, t => { bg(g, 800, 260); const l = +L.value * 50, f = +F.value; g.strokeStyle = '#6fd0ff'; g.lineWidth = 3; g.beginPath(); for (let x = 0; x < 800; x += 4) { const y = 130 + 60 * Math.sin(2 * Math.PI * (x / l - f * t * .3)); x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); const s = '<b>ع = λ × د = ' + AR(L.value) + ' × ' + AR(F.value) + ' = ' + AR((L.value * F.value).toFixed(1)) + ' م/ث</b>'; if (s !== last) { out.innerHTML = s; last = s; } }); },
+  reflect: S('reflect', 'قانون الانعكاس', 'غيّر زاوية السقوط: زاوية الانعكاس تساويها.', [['زاوية السقوط', 5, 85, 40, 5, '°']], (g, [a], w, h) => {
+    bg(g, w, h); g.strokeStyle = '#ecf0f1'; g.lineWidth = 6; g.beginPath(); g.moveTo(150, 200); g.lineTo(650, 200); g.stroke(); g.setLineDash([6, 6]); g.lineWidth = 2; g.beginPath(); g.moveTo(400, 200); g.lineTo(400, 40); g.stroke(); g.setLineDash([]);
+    const r = a * Math.PI / 180; g.strokeStyle = '#ffd43b'; g.lineWidth = 4; g.beginPath(); g.moveTo(400 - 170 * Math.sin(r), 200 - 170 * Math.cos(r)); g.lineTo(400, 200); g.lineTo(400 + 170 * Math.sin(r), 200 - 170 * Math.cos(r)); g.stroke();
+    return 'زاوية السقوط = <b>' + AR(a) + '°</b> = زاوية الانعكاس.'; }, 800, 240),
+  sound: (host, api) => { const d = box(host, 'الصوت: التردد والسعة', 'التردد يحدد الحدة والسعة تحدد العلو.'); const [c, g] = canvas(d, 800, 220); const F = rng(host, d, 'التردد', 1, 8, 3, 1, ' (وحدات)'), A = rng(host, d, 'السعة', 1, 10, 5, 1); const btn = html(d, '<button class="btn" style="margin:6px">🔊 استمع (إثراء)</button>'); const out = html(d, '<div class="out"></div>'); let n = 0, last = '';
+    [F, A].forEach(r => r.addEventListener('input', () => { if (++n >= 3) aw(api, 1, 'sound'); }));
+    btn.onclick = () => { try { const x = new (window.AudioContext || window.webkitAudioContext)(), o = x.createOscillator(), v = x.createGain(); o.frequency.value = 150 * +F.value; v.gain.value = .03 * +A.value; o.connect(v); v.connect(x.destination); o.start(); setTimeout(() => { o.stop(); x.close(); }, 700); } catch (e) { } };
+    loop(d, t => { bg(g, 800, 220); g.strokeStyle = '#ffd43b'; g.lineWidth = 3; g.beginPath(); for (let x = 0; x < 800; x += 3) { const y = 110 + 9 * +A.value * Math.sin(x * .03 * +F.value - t * 8); x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); const s = (+F.value > 4 ? 'صوت <b>حاد</b>' : 'صوت <b>غليظ</b>') + ' — ' + (+A.value > 5 ? '<b>عالٍ</b> (طاقة أكبر)' : '<b>خافت</b>'); if (s !== last) { out.innerHTML = s; last = s; } }); },
+  spectrum: P('spectrum', 'الطيف الكهرومغناطيسي', 'اختر نوع الموجة لترى استخدامها.', [['الراديو', 'أطول الأطوال الموجية: البث ونقل المعلومات.'], ['الميكروويف', 'تسخين الطعام والهاتف النقال.'], ['تحت الحمراء', 'الريموت والإحساس بالحرارة.'], ['الضوء المرئي', 'الجزء الوحيد الذي تراه العين.'], ['فوق البنفسجية', 'حرق الجلد وتكوين فيتامين د.'], ['السينية', 'تصوير العظام.'], ['جاما', 'أعلى طاقة، تستخدم في الطب والصناعة.']], (g, k, w, h) => { bg(g, w, h); for (let i = 0; i < 7; i++) { g.fillStyle = i === k ? '#ffd43b' : `hsl(${i * 40},60%,45%)`; g.fillRect(40 + i * 105, 80, 100, 70); } T(g, '← أطول موجة', 140, 190, 16); T(g, 'أعلى تردد وطاقة →', 660, 190, 16); }, 800, 220)
+};
