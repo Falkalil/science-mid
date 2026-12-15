@@ -2,7 +2,7 @@
 import subprocess,base64,glob,os,re,sys,io
 from PIL import Image
 book,src,out=sys.argv[1],sys.argv[2],sys.argv[3]; only=sys.argv[4:]
-ROOT='/home/claude/science-mid/'; F=ROOT+'grade7/fonts/'; PG=ROOT+book+'/pages'
+ROOT='/home/claude/science-mid/'; F=ROOT+'grade7/fonts/'; PG=ROOT+book+"/pages"
 css=''
 for sub in ['arabic','latin']:
     rng = "U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC,U+0660-0669" if sub=='arabic' else "U+0000-00FF,U+2000-206F,U+2212"
