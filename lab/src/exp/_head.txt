@@ -1,6 +1,6 @@
 import * as __E from '../../engine/ui.js';
 import * as __K from '../../engine/midkit.js';
 const { $, AR, R, THREE, V3, addNote, askQ, blackPlastic, blob, camTo, canvasTex, carry, glassMaterial, lab, lcdTex, lensPose, lenses, makeMagnifier, makePencil, makeRuler, makeString, moveTo, noise, objs, rnd, scene, sfx, shadowAll, startLab, steel, tween, wait, waterMaterial, whitePaint, Beaker, Particles, lumpGeo, makePot, soilTex, makeLeaf, leafTex, easeOut, lin, makePlant, makeRock, makeSheet, makeCard, makeTape, makeBottle, makeDropper, openMicro, makeMicroscope, choose } = __E;
-const { RoundedBoxGeometry, makeBoard, drawTable, drawLines, makeTag, makeStopwatch, makeBooks, makeTube, makeRack, makePlate, makeScale, clayMat, makeRing, std, AR2, flatGlass, glassBox, rockGeo } = __K;
+const { RoundedBoxGeometry, makeBoard, drawTable, drawLines, makeTag, makeStopwatch, makeBooks, makeTube, makeRack, makePlate, makeScale, clayMat, makeRing, std, AR2, flatGlass, glassBox, rockGeo, tintBeaker } = __K;
 const FF = (on) => $('#ff').classList.toggle('on', on);
 const ffSet = (t, lbl) => { $('#ffBar').style.width = (t * 100) + '%'; $('#ffTime').textContent = lbl; };

@@ -55,12 +55,12 @@ export function drawTable(c, W, H, { title, head, rows, hl = -1, col = '#24529e'
 }
 
 // رسم بياني خطّي على اللوحة
-export function drawLines(c, W, H, { title, xs, series, ymax, xl = '', yl = '' }) {
+export function drawLines(c, W, H, { title, xs, series, ymax, ymin = 0, xl = '', yl = '' }) {
   c.direction = 'ltr';
   const L = 90, Rr = W - 30, T = title ? 70 : 30, B = H - 70;
   if (title) { c.fillStyle = '#24529e'; c.fillRect(0, 0, W, 56); c.fillStyle = '#fff'; c.font = '800 30px Tajawal'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(title, W / 2, 30); }
   c.strokeStyle = '#d5dde8'; c.lineWidth = 1.5; c.fillStyle = '#4a5a6e'; c.font = '700 20px Tajawal'; c.textAlign = 'right'; c.textBaseline = 'middle';
-  for (let k = 0; k <= 4; k++) { const v = ymax * k / 4, y = B - (B - T) * k / 4; c.beginPath(); c.moveTo(L, y); c.lineTo(Rr, y); c.stroke(); c.fillText(AR2(Math.round(v)), L - 10, y); }
+  for (let k = 0; k <= 4; k++) { const v = ymin + (ymax - ymin) * k / 4, y = B - (B - T) * k / 4; c.beginPath(); c.moveTo(L, y); c.lineTo(Rr, y); c.stroke(); c.fillText((v < 0 ? '−' : '') + AR2(Math.abs(Math.round(v))), L - 10, y); }
   c.textAlign = 'center';
   const X = (i) => L + (Rr - L) * (i / (xs.length - 1));
   xs.forEach((x, i) => c.fillText(AR2(x), X(i), B + 24));
@@ -68,8 +68,8 @@ export function drawLines(c, W, H, { title, xs, series, ymax, xl = '', yl = '' }
   c.save(); c.translate(26, (T + B) / 2); c.rotate(-Math.PI / 2); c.fillText(yl, 0, 0); c.restore();
   series.forEach((s) => {
     c.strokeStyle = s.col; c.lineWidth = 5; c.beginPath();
-    s.v.forEach((v, i) => { const x = X(i), y = B - (B - T) * v / ymax; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke();
-    c.fillStyle = s.col; s.v.forEach((v, i) => { c.beginPath(); c.arc(X(i), B - (B - T) * v / ymax, 6, 0, 7); c.fill(); });
+    s.v.forEach((v, i) => { const x = X(i), y = B - (B - T) * (v - ymin) / (ymax - ymin); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke();
+    c.fillStyle = s.col; s.v.forEach((v, i) => { c.beginPath(); c.arc(X(i), B - (B - T) * (v - ymin) / (ymax - ymin), 6, 0, 7); c.fill(); });
   });
   c.font = '800 21px Tajawal'; let lx = Rr;
   c.textAlign = 'right';
@@ -117,10 +117,10 @@ export function makeBooks(n = 3, pos = [0, 0, 0], rotY = 0) {
 // أنبوب اختبار بسائل
 export function makeTube({ liquid = 0xffffff, fill = 0, pos = [0, 0, 0] } = {}) {
   const g = new THREE.Group(); const H = 7, r = 0.75;
-  const glass = new THREE.Mesh(new THREE.CylinderGeometry(r, r, H, 24, 1, true), glassMaterial(0xffffff, 0.06)); glass.position.y = H / 2 + r;
+  const gmt = glassMaterial(0xffffff, 0.03); gmt.envMapIntensity = 0.9; const glass = new THREE.Mesh(new THREE.CylinderGeometry(r, r, H, 24, 1, true), gmt); glass.position.y = H / 2 + r;
   const bottom = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), glassMaterial(0xffffff, 0.06)); bottom.position.y = r;
   const rim = new THREE.Mesh(new THREE.TorusGeometry(r, 0.08, 8, 24), glassMaterial(0xffffff, 0.12)); rim.rotation.x = Math.PI / 2; rim.position.y = H + r;
-  const lmat = new THREE.MeshPhysicalMaterial({ color: liquid, roughness: 0.15, transparent: true, opacity: 0.85 });
+  const lmat = new THREE.MeshPhysicalMaterial({ color: liquid, roughness: 0.15, transparent: true, opacity: 0.95 });
   const liq = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.9, r * 0.9, 1, 20), lmat);
   const lbot = new THREE.Mesh(new THREE.SphereGeometry(r * 0.9, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), lmat); lbot.position.y = r;
   g.add(glass, bottom, rim, liq, lbot);
@@ -188,3 +188,11 @@ export function rockGeo(seed = 1, amp = 0.22, det = 5) {
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = f(v.x, v.y, v.z); v.multiplyScalar(1 + amp * n * 0.5); p.setXYZ(i, v.x, v.y, v.z); }
   g.computeVertexNormals(); return g;
 }
+
+// تلوين سائل الكأس (Beaker) تدريجيًّا: k من 0 إلى 1
+export function tintBeaker(b, col, k) {
+  const c = new THREE.Color(0xf2fbff).lerp(new THREE.Color(col), k);
+  b.waterMat.color.copy(c); b.waterMat.attenuationColor.copy(new THREE.Color(0xd8f0ff).lerp(new THREE.Color(col), k)); b.waterMat.attenuationDistance = 40 - 36 * k;
+}
+// جسيمات عامّة سريعة: spray(pr, n, fn) حيث fn يعيد عنصرًا
+export function partSys(geo, mat, max = 300) { return { geo, mat, max }; }
